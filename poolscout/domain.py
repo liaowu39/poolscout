@@ -1,6 +1,6 @@
 """Validate provider fields and turn rule predicates into auditable signals."""
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import datetime, timezone
 from decimal import Decimal, InvalidOperation
 from typing import Any
 
@@ -40,13 +40,15 @@ def time_value(s: Any) -> datetime | None:
         return None
     try:
         dt = datetime.fromisoformat(s)
-        return dt if dt.utcoffset() is not None else None
-    except ValueError:
+        return dt.astimezone(timezone.utc) if dt.utcoffset() is not None else None
+    except (ValueError, OverflowError):
         return None
 
 
 def number(value: Any, *, at_least=None, at_most=None) -> Decimal | None:
     if isinstance(value, bool) or not isinstance(value, (str, int, float, Decimal)):
+        return None
+    if isinstance(value, int) and value.bit_length() > 400:
         return None
     s = str(value)
     if len(s) > 120:
