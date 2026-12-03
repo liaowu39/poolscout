@@ -1,0 +1,106 @@
+{
+  "FAQ4fH2Si6SsY9vDkVdB7njLm68h3n653deQ7fg7g3TJ": {
+    "jsonrpc": "2.0",
+    "id": 1,
+    "result": {
+      "context": {
+        "apiVersion": "3.1.0",
+        "slot": 412345678
+      },
+      "value": {
+        "lamports": 1461600,
+        "owner": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA",
+        "executable": false,
+        "rentEpoch": 18446744073709551615,
+        "space": 82,
+        "data": {
+          "program": "spl-token",
+          "parsed": {
+            "type": "mint",
+            "info": {
+              "decimals": 6,
+              "isInitialized": true,
+              "supply": "100000000000000",
+              "mintAuthority": null,
+              "freezeAuthority": null
+            }
+          },
+          "space": 82
+        }
+      }
+    }
+  },
+  "7WLd81WUV2e9UFAL9E7Yd9YEyPafwWZ74NasZe8pka1q": {
+    "jsonrpc": "2.0",
+    "id": 1,
+    "result": {
+      "context": {
+        "apiVersion": "3.1.0",
+        "slot": 412345678
+      },
+      "value": {
+        "lamports": 1461600,
+        "owner": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA",
+        "executable": false,
+        "rentEpoch": 18446744073709551615,
+        "space": 82,
+        "data": {
+          "program": "spl-token",
+          "parsed": {
+            "type": "mint",
+            "info": {
+              "decimals": 6,
+              "isInitialized": true,
+              "supply": "50000000000000",
+              "mintAuthority": null,
+              "freezeAuthority": "GyPdsNRi45aAEuQJQq87XsoM9z62GYrZdPunU33WAyTS"
+            }
+          },
+          "space": 82
+        }
+      }
+    }
+  },
+  "6G7ZceahSffpVN9oxkEDT6cVtwF9u5x53fW9AFubUD9z": {
+    "jsonrpc": "2.0",
+    "id": 1,
+    "result": {
+      "context": {
+        "apiVersion": "3.1.0",
+        "slot": 412345678
+      },
+      "value": null
+    }
+  },
+  "BQUabAM1yFfPQ5Zv1AvyzbBizTFm9MKZK2dUMsiK6f44": {
+    "jsonrpc": "2.0",
+    "id": 1,
+    "result": {
+      "context": {
+        "apiVersion": "3.1.0",
+        "slot": 412345678
+      },
+      "value": {
+        "lamports": 1461600,
+        "owner": "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb",
+        "executable": false,
+        "rentEpoch": 18446744073709551615,
+        "space": 82,
+        "data": {
+          "program": "spl-token-2022",
+          "parsed": {
+            "type": "mint",
+            "info": {
+              "decimals": 6,
+              "isInitialized": true,
+              "supply": "50000000000000",
+              "mintAuthority": "4n7ZYb1Tg2RwdLe6RnvBhgmeEFbXTENUME2cz7sdUH3y",
+              "freezeAuthority": null
+            }
+          },
+          "space": 82
+        }
+      }
+    }
+  }
+}
