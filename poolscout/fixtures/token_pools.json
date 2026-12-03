@@ -1,0 +1,196 @@
+{
+  "FAQ4fH2Si6SsY9vDkVdB7njLm68h3n653deQ7fg7g3TJ": {
+    "data": [
+      {
+        "id": "solana_AxhL7Z5jokYYF2UD1ySGkHPsmgnjisW5GXXgCfhYsKyW",
+        "type": "pool",
+        "attributes": {
+          "address": "AxhL7Z5jokYYF2UD1ySGkHPsmgnjisW5GXXgCfhYsKyW",
+          "name": "Orbit / Wrapped SOL",
+          "pool_created_at": "2026-11-25T13:10:00Z",
+          "base_token_price_usd": "0.0124",
+          "quote_token_price_usd": "176.50",
+          "price_change_percentage": {
+            "m5": "1.30",
+            "m15": "-0.60",
+            "m30": "1.40",
+            "h1": "6.20",
+            "h6": "-3.90",
+            "h24": "4.40"
+          },
+          "reserve_in_usd": "118000",
+          "volume_usd": {
+            "m5": "910",
+            "m15": "3100",
+            "m30": "7900",
+            "h1": "16800",
+            "h6": "53000",
+            "h24": "133000"
+          },
+          "transactions": {
+            "h1": {
+              "buys": 32,
+              "sells": 24,
+              "buyers": 27,
+              "sellers": 22
+            },
+            "h24": {
+              "buys": 225,
+              "sells": 192,
+              "buyers": 155,
+              "sellers": 141
+            }
+          }
+        },
+        "relationships": {
+          "base_token": {
+            "data": {
+              "id": "solana_FAQ4fH2Si6SsY9vDkVdB7njLm68h3n653deQ7fg7g3TJ",
+              "type": "token"
+            }
+          },
+          "quote_token": {
+            "data": {
+              "id": "solana_So11111111111111111111111111111111111111112",
+              "type": "token"
+            }
+          },
+          "dex": {
+            "data": {
+              "id": "raydium",
+              "type": "dex"
+            }
+          }
+        }
+      },
+      {
+        "id": "solana_7dr7rt42PzrvxY1G9tegrLhdbYdXPNW8gAiwkGh6d4vz",
+        "type": "pool",
+        "attributes": {
+          "address": "7dr7rt42PzrvxY1G9tegrLhdbYdXPNW8gAiwkGh6d4vz",
+          "name": "Orbit / USDC",
+          "pool_created_at": "2026-12-03T08:45:00Z",
+          "base_token_price_usd": "0.0124",
+          "quote_token_price_usd": "1.00",
+          "price_change_percentage": {
+            "m5": "-2.40",
+            "m15": "1.90",
+            "m30": "2.25",
+            "h1": "7.90",
+            "h6": "14.10",
+            "h24": "14.10"
+          },
+          "reserve_in_usd": "82000",
+          "volume_usd": {
+            "m5": "1500",
+            "m15": "7050",
+            "m30": "11900",
+            "h1": "21400",
+            "h6": "87000",
+            "h24": "87000"
+          },
+          "transactions": {
+            "h1": {
+              "buys": 44,
+              "sells": 38,
+              "buyers": 32,
+              "sellers": 29
+            },
+            "h24": {
+              "buys": 142,
+              "sells": 119,
+              "buyers": 92,
+              "sellers": 81
+            }
+          }
+        },
+        "relationships": {
+          "base_token": {
+            "data": {
+              "id": "solana_FAQ4fH2Si6SsY9vDkVdB7njLm68h3n653deQ7fg7g3TJ",
+              "type": "token"
+            }
+          },
+          "quote_token": {
+            "data": {
+              "id": "solana_EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+              "type": "token"
+            }
+          },
+          "dex": {
+            "data": {
+              "id": "orca",
+              "type": "dex"
+            }
+          }
+        }
+      }
+    ]
+  },
+  "FPf9hUHfHBZbxWbnod3akUA9L9kEGJvfYL6CsHYZADQ3": {
+    "data": [
+      {
+        "id": "solana_5bPrv6R4LsG9YUJrDx2TC4K8E7MiJBWKFT7qkBDfS1rg",
+        "type": "pool",
+        "attributes": {
+          "address": "5bPrv6R4LsG9YUJrDx2TC4K8E7MiJBWKFT7qkBDfS1rg",
+          "name": "Beacon / Needle",
+          "pool_created_at": "2026-12-02T21:40:00Z",
+          "base_token_price_usd": "0.038",
+          "quote_token_price_usd": "0.021",
+          "price_change_percentage": {
+            "m5": "-9.40",
+            "m15": "-35.10",
+            "m30": "-45.20",
+            "h1": "-62.00",
+            "h6": "-61.20",
+            "h24": "-66.70"
+          },
+          "reserve_in_usd": "46000",
+          "volume_usd": {
+            "m5": "590",
+            "m15": "900",
+            "m30": "1050",
+            "h1": "2600",
+            "h6": "18000",
+            "h24": "29000"
+          },
+          "transactions": {
+            "h1": {
+              "buys": 3,
+              "sells": 4,
+              "buyers": 3,
+              "sellers": 4
+            },
+            "h24": {
+              "buys": 29,
+              "sells": 31,
+              "buyers": 23,
+              "sellers": 25
+            }
+          }
+        },
+        "relationships": {
+          "base_token": {
+            "data": {
+              "id": "solana_FPf9hUHfHBZbxWbnod3akUA9L9kEGJvfYL6CsHYZADQ3",
+              "type": "token"
+            }
+          },
+          "quote_token": {
+            "data": {
+              "id": "solana_BQUabAM1yFfPQ5Zv1AvyzbBizTFm9MKZK2dUMsiK6f44",
+              "type": "token"
+            }
+          },
+          "dex": {
+            "data": {
+              "id": "meteora",
+              "type": "dex"
+            }
+          }
+        }
+      }
+    ]
+  }
+}

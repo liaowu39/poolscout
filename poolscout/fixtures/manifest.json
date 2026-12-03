@@ -1,0 +1,93 @@
+{
+  "synthetic": true,
+  "description": "Provider-shaped synthetic responses for offline exercises only. Pool and project mint/holder/authority identifiers are arbitrary public-format bytes, not generated signers. Wrapped SOL, USDC, and the two token program IDs serve as public reference constants. The OHLCV meta.requested_mint field is demo routing metadata, not part of the upstream response.",
+  "market_at": "2026-12-03T12:00:00Z",
+  "main_report_mint": "FAQ4fH2Si6SsY9vDkVdB7njLm68h3n653deQ7fg7g3TJ",
+  "fallback_report_mint": "FPf9hUHfHBZbxWbnod3akUA9L9kEGJvfYL6CsHYZADQ3",
+  "expected_scout": [
+    {
+      "address": "HrG9GcEjWL6rezSgGWAmhkC7QGrrdXGKjB73wPK4xFZp",
+      "name": "Wrapped SOL / Comet",
+      "score": 100,
+      "codes": [
+        "thin",
+        "young",
+        "imbalance",
+        "turnover",
+        "price_move",
+        "freeze"
+      ],
+      "date": "2026-12-03",
+      "reason": "Five market flags plus active RPC freeze sum to 115; score capped at 100. Only the non-anchor quote mint is screened. RPC mintAuthority is explicitly null."
+    },
+    {
+      "address": "GFQRi3nneHDCRTXHXyfdTeKush9yAv4FaUHEMdA4PrTH",
+      "name": "Hush / USDC",
+      "score": 25,
+      "codes": [
+        "missing_market",
+        "missing_authority"
+      ],
+      "date": "2026-12-03",
+      "reason": "Reserve, 1h volume and 5m price change unavailable; CoinGecko mint state unknown and RPC account null. Freeze revocation is available from CoinGecko."
+    },
+    {
+      "address": "7dr7rt42PzrvxY1G9tegrLhdbYdXPNW8gAiwkGh6d4vz",
+      "name": "Orbit / USDC",
+      "score": 0,
+      "codes": [],
+      "date": "2026-12-03",
+      "reason": "Market guards clear; RPC resolves explicit null mint authority and CoinGecko reports revoked freeze authority."
+    },
+    {
+      "address": "5bPrv6R4LsG9YUJrDx2TC4K8E7MiJBWKFT7qkBDfS1rg",
+      "name": "Beacon / Needle",
+      "score": 60,
+      "codes": [
+        "quiet",
+        "price_move",
+        "mint"
+      ],
+      "date": "2026-12-02",
+      "reason": "Seven trades, a 62% hourly drop and active Token-2022 RPC quote-side mint authority; both non-anchor addresses are screened. Previous UTC day."
+    }
+  ],
+  "expected_brief": {
+    "today": 3,
+    "pass": 1,
+    "flag": 2,
+    "page": 4
+  },
+  "expected_main_report": {
+    "price": "0.0124",
+    "low": "0.0082",
+    "high": "0.0156",
+    "candles": 7,
+    "first_day": "2026-11-27",
+    "last_day": "2026-12-03",
+    "holder_count": 1284,
+    "top_10_pct": "27.40",
+    "holders_source": "token_info",
+    "main_pool": "AxhL7Z5jokYYF2UD1ySGkHPsmgnjisW5GXXgCfhYsKyW",
+    "pools": [
+      "AxhL7Z5jokYYF2UD1ySGkHPsmgnjisW5GXXgCfhYsKyW",
+      "7dr7rt42PzrvxY1G9tegrLhdbYdXPNW8gAiwkGh6d4vz"
+    ],
+    "peer_mints": [
+      "FPf9hUHfHBZbxWbnod3akUA9L9kEGJvfYL6CsHYZADQ3"
+    ],
+    "authorities": {
+      "mint": "revoked",
+      "freeze": "revoked"
+    }
+  },
+  "expected_fallback_report": {
+    "holder_count": 806,
+    "top_10_pct": "38.00",
+    "holders_source": "top_holders",
+    "main_pool": "5bPrv6R4LsG9YUJrDx2TC4K8E7MiJBWKFT7qkBDfS1rg",
+    "peer_mints": [
+      "FAQ4fH2Si6SsY9vDkVdB7njLm68h3n653deQ7fg7g3TJ"
+    ]
+  }
+}

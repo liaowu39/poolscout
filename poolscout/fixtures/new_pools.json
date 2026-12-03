@@ -1,0 +1,252 @@
+{
+  "data": [
+    {
+      "id": "solana_HrG9GcEjWL6rezSgGWAmhkC7QGrrdXGKjB73wPK4xFZp",
+      "type": "pool",
+      "attributes": {
+        "address": "HrG9GcEjWL6rezSgGWAmhkC7QGrrdXGKjB73wPK4xFZp",
+        "name": "Wrapped SOL / Comet",
+        "pool_created_at": "2026-12-03T11:51:00Z",
+        "base_token_price_usd": "176.50",
+        "quote_token_price_usd": "0.0017",
+        "price_change_percentage": {
+          "m5": "-31.20",
+          "m15": "-64.50",
+          "m30": "-64.50",
+          "h1": "-64.50",
+          "h6": "-64.50",
+          "h24": "-64.50"
+        },
+        "reserve_in_usd": "16000",
+        "volume_usd": {
+          "m5": "46400",
+          "m15": "68500",
+          "m30": "68500",
+          "h1": "68500",
+          "h6": "68500",
+          "h24": "68500"
+        },
+        "transactions": {
+          "h1": {
+            "buys": 75,
+            "sells": 3,
+            "buyers": 34,
+            "sellers": 3
+          },
+          "h24": {
+            "buys": 75,
+            "sells": 3,
+            "buyers": 34,
+            "sellers": 3
+          }
+        }
+      },
+      "relationships": {
+        "base_token": {
+          "data": {
+            "id": "solana_So11111111111111111111111111111111111111112",
+            "type": "token"
+          }
+        },
+        "quote_token": {
+          "data": {
+            "id": "solana_7WLd81WUV2e9UFAL9E7Yd9YEyPafwWZ74NasZe8pka1q",
+            "type": "token"
+          }
+        },
+        "dex": {
+          "data": {
+            "id": "raydium",
+            "type": "dex"
+          }
+        }
+      }
+    },
+    {
+      "id": "solana_GFQRi3nneHDCRTXHXyfdTeKush9yAv4FaUHEMdA4PrTH",
+      "type": "pool",
+      "attributes": {
+        "address": "GFQRi3nneHDCRTXHXyfdTeKush9yAv4FaUHEMdA4PrTH",
+        "name": "Hush / USDC",
+        "pool_created_at": "2026-12-03T10:41:00Z",
+        "base_token_price_usd": "0.0007",
+        "quote_token_price_usd": "1.00",
+        "price_change_percentage": {
+          "m5": null,
+          "m15": "2.00",
+          "m30": "3.10",
+          "h1": "5.60",
+          "h6": "5.60",
+          "h24": "5.60"
+        },
+        "reserve_in_usd": null,
+        "volume_usd": {
+          "m5": "381",
+          "m15": "1190",
+          "m30": "2075",
+          "h1": null,
+          "h6": "9600",
+          "h24": "9600"
+        },
+        "transactions": {
+          "h1": {
+            "buys": 26,
+            "sells": 19,
+            "buyers": 21,
+            "sellers": 17
+          },
+          "h24": {
+            "buys": 53,
+            "sells": 40,
+            "buyers": 35,
+            "sellers": 31
+          }
+        }
+      },
+      "relationships": {
+        "base_token": {
+          "data": {
+            "id": "solana_6G7ZceahSffpVN9oxkEDT6cVtwF9u5x53fW9AFubUD9z",
+            "type": "token"
+          }
+        },
+        "quote_token": {
+          "data": {
+            "id": "solana_EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+            "type": "token"
+          }
+        },
+        "dex": {
+          "data": {
+            "id": "orca",
+            "type": "dex"
+          }
+        }
+      }
+    },
+    {
+      "id": "solana_7dr7rt42PzrvxY1G9tegrLhdbYdXPNW8gAiwkGh6d4vz",
+      "type": "pool",
+      "attributes": {
+        "address": "7dr7rt42PzrvxY1G9tegrLhdbYdXPNW8gAiwkGh6d4vz",
+        "name": "Orbit / USDC",
+        "pool_created_at": "2026-12-03T08:45:00Z",
+        "base_token_price_usd": "0.0124",
+        "quote_token_price_usd": "1.00",
+        "price_change_percentage": {
+          "m5": "-2.40",
+          "m15": "1.90",
+          "m30": "2.25",
+          "h1": "7.90",
+          "h6": "14.10",
+          "h24": "14.10"
+        },
+        "reserve_in_usd": "82000",
+        "volume_usd": {
+          "m5": "1500",
+          "m15": "7050",
+          "m30": "11900",
+          "h1": "21400",
+          "h6": "87000",
+          "h24": "87000"
+        },
+        "transactions": {
+          "h1": {
+            "buys": 44,
+            "sells": 38,
+            "buyers": 32,
+            "sellers": 29
+          },
+          "h24": {
+            "buys": 142,
+            "sells": 119,
+            "buyers": 92,
+            "sellers": 81
+          }
+        }
+      },
+      "relationships": {
+        "base_token": {
+          "data": {
+            "id": "solana_FAQ4fH2Si6SsY9vDkVdB7njLm68h3n653deQ7fg7g3TJ",
+            "type": "token"
+          }
+        },
+        "quote_token": {
+          "data": {
+            "id": "solana_EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+            "type": "token"
+          }
+        },
+        "dex": {
+          "data": {
+            "id": "orca",
+            "type": "dex"
+          }
+        }
+      }
+    },
+    {
+      "id": "solana_5bPrv6R4LsG9YUJrDx2TC4K8E7MiJBWKFT7qkBDfS1rg",
+      "type": "pool",
+      "attributes": {
+        "address": "5bPrv6R4LsG9YUJrDx2TC4K8E7MiJBWKFT7qkBDfS1rg",
+        "name": "Beacon / Needle",
+        "pool_created_at": "2026-12-02T21:40:00Z",
+        "base_token_price_usd": "0.038",
+        "quote_token_price_usd": "0.021",
+        "price_change_percentage": {
+          "m5": "-9.40",
+          "m15": "-35.10",
+          "m30": "-45.20",
+          "h1": "-62.00",
+          "h6": "-61.20",
+          "h24": "-66.70"
+        },
+        "reserve_in_usd": "46000",
+        "volume_usd": {
+          "m5": "590",
+          "m15": "900",
+          "m30": "1050",
+          "h1": "2600",
+          "h6": "18000",
+          "h24": "29000"
+        },
+        "transactions": {
+          "h1": {
+            "buys": 3,
+            "sells": 4,
+            "buyers": 3,
+            "sellers": 4
+          },
+          "h24": {
+            "buys": 29,
+            "sells": 31,
+            "buyers": 23,
+            "sellers": 25
+          }
+        }
+      },
+      "relationships": {
+        "base_token": {
+          "data": {
+            "id": "solana_FPf9hUHfHBZbxWbnod3akUA9L9kEGJvfYL6CsHYZADQ3",
+            "type": "token"
+          }
+        },
+        "quote_token": {
+          "data": {
+            "id": "solana_BQUabAM1yFfPQ5Zv1AvyzbBizTFm9MKZK2dUMsiK6f44",
+            "type": "token"
+          }
+        },
+        "dex": {
+          "data": {
+            "id": "meteora",
+            "type": "dex"
+          }
+        }
+      }
+    }
+  ]
+}

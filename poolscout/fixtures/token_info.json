@@ -1,0 +1,132 @@
+{
+  "FAQ4fH2Si6SsY9vDkVdB7njLm68h3n653deQ7fg7g3TJ": {
+    "data": {
+      "id": "solana_FAQ4fH2Si6SsY9vDkVdB7njLm68h3n653deQ7fg7g3TJ",
+      "type": "token",
+      "attributes": {
+        "address": "FAQ4fH2Si6SsY9vDkVdB7njLm68h3n653deQ7fg7g3TJ",
+        "name": "Orbit",
+        "symbol": "ORBIT",
+        "decimals": 6,
+        "image_url": null,
+        "coingecko_coin_id": null,
+        "categories": [
+          "Pump Fun"
+        ],
+        "gt_category_ids": [
+          "pump-fun"
+        ],
+        "gt_verified": false,
+        "mint_authority": "unknown",
+        "freeze_authority": "no",
+        "is_honeypot": "unknown",
+        "is_nsfw": false,
+        "holders": {
+          "count": 1284,
+          "distribution_percentage": {
+            "top_10": "27.40",
+            "11_20": "10.12",
+            "21_40": "11.05",
+            "rest": "51.43"
+          },
+          "last_updated": "2026-12-03T11:34:00Z"
+        }
+      }
+    }
+  },
+  "FPf9hUHfHBZbxWbnod3akUA9L9kEGJvfYL6CsHYZADQ3": {
+    "data": {
+      "id": "solana_FPf9hUHfHBZbxWbnod3akUA9L9kEGJvfYL6CsHYZADQ3",
+      "type": "token",
+      "attributes": {
+        "address": "FPf9hUHfHBZbxWbnod3akUA9L9kEGJvfYL6CsHYZADQ3",
+        "name": "Beacon",
+        "symbol": "BEACON",
+        "decimals": 6,
+        "image_url": null,
+        "coingecko_coin_id": null,
+        "categories": [
+          "Pump Fun"
+        ],
+        "gt_category_ids": [
+          "pump-fun"
+        ],
+        "gt_verified": false,
+        "mint_authority": "no",
+        "freeze_authority": "no",
+        "is_honeypot": "unknown",
+        "is_nsfw": false,
+        "holders": {
+          "count": 806,
+          "distribution_percentage": {
+            "top_10": null
+          },
+          "last_updated": "2026-12-03T11:30:00Z"
+        }
+      }
+    }
+  },
+  "7WLd81WUV2e9UFAL9E7Yd9YEyPafwWZ74NasZe8pka1q": {
+    "data": {
+      "id": "solana_7WLd81WUV2e9UFAL9E7Yd9YEyPafwWZ74NasZe8pka1q",
+      "type": "token",
+      "attributes": {
+        "address": "7WLd81WUV2e9UFAL9E7Yd9YEyPafwWZ74NasZe8pka1q",
+        "name": "Comet",
+        "symbol": "COMET",
+        "decimals": 6,
+        "image_url": null,
+        "coingecko_coin_id": null,
+        "categories": [],
+        "gt_category_ids": [],
+        "gt_verified": false,
+        "mint_authority": "unknown",
+        "freeze_authority": "unknown",
+        "is_honeypot": "unknown",
+        "is_nsfw": false
+      }
+    }
+  },
+  "6G7ZceahSffpVN9oxkEDT6cVtwF9u5x53fW9AFubUD9z": {
+    "data": {
+      "id": "solana_6G7ZceahSffpVN9oxkEDT6cVtwF9u5x53fW9AFubUD9z",
+      "type": "token",
+      "attributes": {
+        "address": "6G7ZceahSffpVN9oxkEDT6cVtwF9u5x53fW9AFubUD9z",
+        "name": "Hush",
+        "symbol": "HUSH",
+        "decimals": 6,
+        "image_url": null,
+        "coingecko_coin_id": null,
+        "categories": [],
+        "gt_category_ids": [],
+        "gt_verified": false,
+        "mint_authority": "unknown",
+        "freeze_authority": "no",
+        "is_honeypot": "unknown",
+        "is_nsfw": false
+      }
+    }
+  },
+  "BQUabAM1yFfPQ5Zv1AvyzbBizTFm9MKZK2dUMsiK6f44": {
+    "data": {
+      "id": "solana_BQUabAM1yFfPQ5Zv1AvyzbBizTFm9MKZK2dUMsiK6f44",
+      "type": "token",
+      "attributes": {
+        "address": "BQUabAM1yFfPQ5Zv1AvyzbBizTFm9MKZK2dUMsiK6f44",
+        "name": "Needle",
+        "symbol": "NEEDLE",
+        "decimals": 6,
+        "image_url": null,
+        "coingecko_coin_id": null,
+        "categories": [],
+        "gt_category_ids": [],
+        "gt_verified": false,
+        "mint_authority": "unknown",
+        "freeze_authority": "no",
+        "is_honeypot": "unknown",
+        "is_nsfw": false
+      }
+    }
+  }
+}
