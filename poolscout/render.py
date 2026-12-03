@@ -6,7 +6,7 @@ from datetime import timezone
 
 from .client import DEMO_TIME, now
 from .domain import ABSENT, count, get, number, percent, time_value, usd, valid_address
-from .service import fixture, source_link
+from .service import SCORE_CAP, fixture, source_link
 
 ATTRIBUTION = ("On-chain data provided by [GeckoTerminal](https://www.geckoterminal.com/) "
                "via [CoinGecko API](https://www.coingecko.com/en/api/). "
@@ -67,7 +67,11 @@ def reason_source(s, mode):
 def show_row(lines, row, mode, extended):
     src = source_link(mode, "pool", row["address"], "new_pools")
     verdict = "FLAGGED" if row["signals"] else "PASS"
-    lines += [f"### {verdict} · {link(text(row['name']), src)} — {row['score']}/100", ""]
+    lines += [f"### {verdict} · {link(text(row['name']), src)} — {row['score']}/{SCORE_CAP}", ""]
+    if mode == "live":
+        rule_total = sum(s["points"] for s in row["signals"])
+        lines.append(f"- Additive rule total: **{rule_total}** points; after the {SCORE_CAP}-point cap: "
+                     f"**{row['score']}/{SCORE_CAP}**.")
     if extended:
         reserve = raw_usd(row["reserve"])
         volume = raw_usd(row["h1_volume"])
@@ -154,6 +158,51 @@ def brief(snapshot, reused):
     return finish(lines, snapshot["notes"])
 
 
+def show_pool_price_comparison(lines, comparison, mode, token_src):
+    prices = comparison["prices"]
+    ranked = sorted(prices, key=lambda observation: observation.usd)
+    shown = prices
+    selection = ""
+    if len(prices) > 3:
+        # The report supplies candidates in descending reserve order. Skip missing
+        # reserve rather than implying that a zero or last-known value was observed.
+        reserve_pick = next((p for p in prices
+                             if number(get(p.pool.raw, "attributes", "reserve_in_usd"), at_least=0) is not None), None)
+        shown_addresses = {p.pool.address for p in (reserve_pick, ranked[0], ranked[-1]) if p is not None}
+        shown = [p for p in prices if p.pool.address in shown_addresses]
+        selection = (f" Showing {len(shown)} of {len(prices)} usable quotes: the price extremes and the "
+                     "highest-reserve priced pool when available and distinct.")
+    stamp = comparison["observed_at"]
+    coverage = (f"{len(prices)} of {comparison['compared_candidates']} mint-matching first-page pools"
+                if stamp is not None else ABSENT)
+    lines += ["", "### Cross-pool USD prices for this mint", "",
+              f"- Pool page response: {fmt_time(stamp)}; usable prices: {coverage} "
+              f"({link('token pool source', token_src)}).{selection}"]
+    for observation in shown:
+        pool, side, value = observation
+        src = source_link(mode, "pool", pool.address)
+        lines.append(f"- {link(text(pool.name), src)} · mint is **{side}**: ${value:.10g}.")
+    spread = comparison["spread_pct"]
+    if spread is None:
+        lines.append(f"- Spread: {ABSENT}; at least two usable pool prices are required.")
+    else:
+        low_src, high_src = [source_link(mode, "pool", ranked[i].pool.address) for i in (0, -1)]
+        lines.append(f"- Spread (highest minus lowest, divided by lowest): **{spread:.6g}%**. "
+                     f"See {link('low pool', low_src)} and {link('high pool', high_src)}. "
+                     "The response groups provider observations; individual trades can have different times.")
+
+
+def show_authority_checks(lines, checks, info_src, rpc_src):
+    lines += ["CoinGecko token info cross-checked with Solana RPC at finalized commitment.", ""]
+    for check in checks:
+        cg_state = check.coingecko if check.coingecko != "unknown" else ABSENT
+        rpc_state = check.rpc if check.rpc != "unknown" else ABSENT
+        rpc_label = "Solana RPC" if check.slot is None else f"Solana RPC, slot {check.slot}"
+        lines.append(f"- {check.kind.title()} authority: **{check.status.title()}** — "
+                     f"{sourced(cg_state, info_src, 'CoinGecko token info')} vs "
+                     f"{sourced(rpc_state, rpc_src, rpc_label)}.")
+
+
 def report(data, mode):
     mint, token, info = data["mint"], data["token"], data["info"]
     token_src = source_link(mode, "token", mint, "token_data")
@@ -186,6 +235,8 @@ def report(data, mode):
         lines.append(f"- {link(text(p.name), src)}: reserve {reserve}; rolling-day volume {volume}.")
     if not data["pools"]:
         lines.append(f"- {ABSENT}")
+    if mode == "live" and "pool_prices" in data:
+        show_pool_price_comparison(lines, data["pool_prices"], mode, token_src)
 
     n, share, stamp, holder_source = data["holders"]
     holding_src = source_link(mode, "token", mint, holder_source)
@@ -197,9 +248,12 @@ def report(data, mode):
               "- Provider holder rows may include pools, custodians or other program accounts."]
 
     lines += ["", "## Security flags", ""]
-    for a in data["authorities"]:
-        state = a.state if a.state != "unknown" else ABSENT
-        lines.append(f"- {a.kind.title()} authority: **{state}** ({link(a.origin, a.evidence)})")
+    if mode == "live" and "authority_checks" in data:
+        show_authority_checks(lines, data["authority_checks"], info_src, source_link(mode, "rpc", mint))
+    else:
+        for a in data["authorities"]:
+            state = a.state if a.state != "unknown" else ABSENT
+            lines.append(f"- {a.kind.title()} authority: **{state}** ({link(a.origin, a.evidence)})")
     honeypot = info.get("is_honeypot")
     if honeypot is True or honeypot == "yes":
         status = "flagged"
