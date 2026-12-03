@@ -1,13 +1,17 @@
 """Offline fixture and bounded online JSON transports with the same route contract."""
 import hashlib
 import json
+import math
 import os
 import re
+import socket
 import tempfile
 import time
+from contextlib import suppress
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from email.utils import parsedate_to_datetime
+from http.client import HTTPException, IncompleteRead
 from pathlib import Path
 from urllib.error import HTTPError, URLError
 from urllib.parse import urlencode, urlsplit
@@ -19,6 +23,9 @@ from .domain import get, time_value
 FIXTURES = Path(__file__).with_name("fixtures")
 DEMO_TIME = datetime.fromisoformat(cfg.DEMO_AT)
 MAX_RESPONSE_BYTES = 8 * 1024 * 1024
+RESPONSE_CHUNK_BYTES = 64 * 1024
+MAX_JSON_DEPTH = 64
+TRANSIENT_HTTP = frozenset({502, 503, 504})
 
 
 def now():
@@ -32,7 +39,7 @@ def atomic_json(path: Path, value):
         with tempfile.NamedTemporaryFile(dir=path.parent, mode="w", encoding="utf-8",
                                          suffix=".tmp", delete=False) as f:
             name = f.name
-            json.dump(value, f, ensure_ascii=False, allow_nan=False, separators=(",", ":"))
+            json.dump(value, f, ensure_ascii=True, allow_nan=False, separators=(",", ":"))
             f.write("\n")
         os.replace(name, path)
     finally:
@@ -48,6 +55,10 @@ class Reply:
 
 class DataError(Exception):
     """A safe-to-display provider failure; excludes response body and secrets."""
+
+
+class BodyTimeout(TimeoutError):
+    """The response body exceeded the elapsed read budget."""
 
 
 def rpc_body(mint):
@@ -109,14 +120,81 @@ def https_base(raw, label):
     return raw.rstrip("/")
 
 
-def cooldown_seconds(raw):
-    if re.fullmatch(r"[0-9]{1,8}", raw):
-        return max(1, int(raw))
+def retry_after_seconds(raw):
+    raw = (raw or "").strip()
+    if re.fullmatch(r"[0-9]+", raw):
+        significant = raw.lstrip("0")
+        # Keep extremely long values out of integer parsing and delay calculations.
+        return max(1, int(significant or "0")) if len(significant) <= 8 else 99_999_999
     try:
         stamp = parsedate_to_datetime(raw)
-        return max(1, stamp.timestamp() - time.time()) if stamp.tzinfo else 60
+        return max(1, stamp.timestamp() - time.time()) if stamp.tzinfo else None
     except (ValueError, OverflowError, TypeError, OSError):
-        return 60
+        return None
+
+
+def transient_connection(error):
+    reason = error.reason if isinstance(error, URLError) else error
+    return (isinstance(reason, (TimeoutError, ConnectionError, IncompleteRead))
+            or (isinstance(reason, socket.gaierror) and reason.errno == socket.EAI_AGAIN))
+
+
+def nonfinite_json(_):
+    raise ValueError("non-finite JSON value")
+
+
+def finite_float(raw):
+    value = float(raw)
+    if not math.isfinite(value):
+        nonfinite_json(raw)
+    return value
+
+
+def check_json_depth(value, remaining):
+    if isinstance(value, dict):
+        values = value.values()
+    elif isinstance(value, list):
+        values = value
+    else:
+        return
+    if remaining == 0:
+        raise ValueError("JSON nesting exceeds limit")
+    for item in values:
+        check_json_depth(item, remaining - 1)
+
+
+def load_json(raw, max_depth=MAX_JSON_DEPTH):
+    value = json.loads(raw, parse_constant=nonfinite_json, parse_float=finite_float)
+    check_json_depth(value, max_depth)
+    return value
+
+
+def read_response(resp, label, timeout):
+    length = getattr(resp, "length", None)  # urllib's HTTPResponse, before reading.
+    expected = length if type(length) is int else None
+    if expected is not None and expected > MAX_RESPONSE_BYTES:
+        raise DataError(f"{label}: JSON response too large")
+    deadline = time.monotonic() + timeout
+    # HTTPResponse.read(amt) may wait for amt bytes even as the stream drips data.
+    # Check the absolute budget around each read1, including at completion.
+    read = getattr(resp, "read1", None) or resp.read
+    body = bytearray()
+    while True:
+        if time.monotonic() >= deadline:
+            raise BodyTimeout
+        chunk = read(min(RESPONSE_CHUNK_BYTES, MAX_RESPONSE_BYTES + 1 - len(body)))
+        if time.monotonic() >= deadline:
+            raise BodyTimeout
+        if not chunk:
+            break
+        body.extend(chunk)
+        if len(body) > MAX_RESPONSE_BYTES:
+            raise DataError(f"{label}: JSON response too large")
+        if len(body) == expected:
+            break
+    if expected is not None and len(body) < expected:
+        raise IncompleteRead(body, expected - len(body))
+    return body
 
 
 class LiveSource:
@@ -133,7 +211,8 @@ class LiveSource:
                             else "x-cg-pro-api-key")
         self.opener = build_opener(NoRedirect())
         self.last_requests = {}
-        self.limited = set()
+        self.cooldowns = {}
+        self.unavailable = set()
 
     def cg(self, path, params=None):
         query = "?" + urlencode(sorted(params.items())) if params else ""
@@ -144,62 +223,37 @@ class LiveSource:
                               else path.rsplit("/", 1)[-1])
         if label.endswith(" day"):
             label = "CoinGecko pool OHLCV"
-        return self._fetch(self.base + path + query, label, header, cache_ttl)
+        timeout = cfg.HTTP_TIMEOUT if path == cfg.NEW_POOLS else cfg.DETAIL_HTTP_TIMEOUT
+        return self._fetch(self.base + path + query, label, header, cache_ttl, timeout)
 
     def rpc(self, mint):
-        return self._fetch(self.rpc_url, "Solana RPC getAccountInfo", {}, cfg.RPC_TTL, rpc_body(mint))
+        return self._fetch(self.rpc_url, "Solana RPC getAccountInfo", {}, cfg.RPC_TTL,
+                           cfg.DETAIL_HTTP_TIMEOUT, rpc_body(mint))
 
-    def _fetch(self, url, label, headers, ttl, body=None):
+    def _fetch(self, url, label, headers, ttl, timeout, body=None):
         raw_body = None if body is None else json.dumps(body).encode("utf-8")
         namespace = self.auth_header if headers else "anonymous"
         fingerprint = hashlib.sha256((namespace + "\n" + url).encode() + (raw_body or b""))
         cache = self.cache / (fingerprint.hexdigest() + ".json")
         try:
-            entry = json.loads(cache.read_text(encoding="utf-8"))
+            entry = load_json(cache.read_text(encoding="utf-8"), MAX_JSON_DEPTH + 1)
             stamp = time_value(get(entry, "fetched_at"))
             payload = get(entry, "payload")
             if stamp and isinstance(payload, dict) and 0 <= (now() - stamp).total_seconds() <= ttl:
                 return Reply(payload, stamp)
-        except (OSError, ValueError):
+        except (OSError, ValueError, RecursionError):
             pass
 
         host = urlsplit(url).hostname
-        if host in self.limited:
-            raise DataError(f"{label}: skipped after HTTP 429; retry in a later run")
         host_id = hashlib.sha256(host.encode()).hexdigest()
         cooldown = self.cache / f"cooldown-{host_id}.json"
-        try:
-            deadline = get(json.loads(cooldown.read_text(encoding="utf-8")), "until")
-            if type(deadline) in (float, int) and time.time() < deadline:
-                raise DataError(f"{label}: HTTP 429 cooldown still active")
-        except (OSError, ValueError):
-            pass
-        time.sleep(max(0, self.last_requests.get(host, 0) + cfg.REQUEST_GAP - time.monotonic()))
-        self.last_requests[host] = time.monotonic()
         hdr = {"Accept": "application/json", "User-Agent": "PoolScout/0.1", **headers}
         if body is not None:
             hdr["Content-Type"] = "application/json"
         req = Request(url, data=raw_body, headers=hdr)
+        raw = self._request(req, host, cooldown, label, timeout)
         try:
-            with self.opener.open(req, timeout=cfg.HTTP_TIMEOUT) as resp:
-                raw = resp.read(MAX_RESPONSE_BYTES + 1)
-            if len(raw) > MAX_RESPONSE_BYTES:
-                raise DataError(f"{label}: JSON response too large")
-            payload = json.loads(raw)
-        except HTTPError as e:
-            status = e.code
-            retry = e.headers.get("Retry-After", "")
-            if status == 429:
-                self.limited.add(host)
-                try:
-                    atomic_json(cooldown, {"until": time.time() + cooldown_seconds(retry)})
-                except OSError:
-                    pass
-            e.close()
-            suffix = f" (Retry-After: {retry}s)" if status == 429 and re.fullmatch(r"[0-9]{1,8}", retry) else ""
-            raise DataError(f"{label}: HTTP {status}{suffix}") from None
-        except (URLError, OSError):
-            raise DataError(f"{label}: connection or timeout error") from None
+            payload = load_json(raw)
         except (ValueError, RecursionError):
             raise DataError(f"{label}: invalid JSON response") from None
         if not isinstance(payload, dict):
@@ -214,6 +268,87 @@ class LiveSource:
         stamp = now()
         try:
             atomic_json(cache, {"fetched_at": stamp.isoformat(), "payload": payload})
-        except (OSError, ValueError):
+        except (OSError, ValueError, RecursionError):
             pass  # An unavailable cache must not suppress a valid live response.
         return Reply(payload, stamp)
+
+    def _cooldown_state(self, host, path):
+        local = self.cooldowns.get(host)
+        try:
+            entry = load_json(path.read_text(encoding="utf-8"))
+            deadline = get(entry, "until")
+            if type(deadline) in (float, int) and math.isfinite(deadline):
+                # Files written by older versions stored only the 429 deadline.
+                status = 503 if get(entry, "status") == 503 else 429
+                if local is None or deadline > local[0]:
+                    return deadline, status, False
+        except (OSError, ValueError, OverflowError, RecursionError):
+            pass
+        return (*local, True) if local else (0, 429, False)
+
+    def _check_cooldown(self, host, path, label):
+        deadline, status, local = self._cooldown_state(host, path)
+        remaining = math.ceil(deadline - time.time())
+        if remaining > 0:
+            prefix = f"skipped after HTTP {status}; " if local else f"HTTP {status} "
+            raise DataError(f"{label}: {prefix}cooldown still active; retry in {remaining}s")
+
+    def _record_cooldown(self, host, path, wait, status):
+        deadline = time.time() + wait
+        current, _, _ = self._cooldown_state(host, path)
+        if deadline > current:
+            self.cooldowns[host] = (deadline, status)
+            with suppress(OSError):
+                atomic_json(path, {"until": deadline, "status": status})
+
+    def _request(self, req, host, cooldown, label, timeout):
+        self._check_cooldown(host, cooldown, label)
+        if host in self.unavailable:
+            raise DataError(f"{label}: skipped after repeated transient failures; retry in a later run")
+        wait = 0
+        for attempt in range(2):
+            elapsed = time.monotonic() - self.last_requests.get(host, float("-inf"))
+            delay = max(wait, cfg.REQUEST_GAP - elapsed)
+            if delay > 0:
+                time.sleep(delay)
+                self._check_cooldown(host, cooldown, label)
+            self.last_requests[host] = time.monotonic()
+            try:
+                with self.opener.open(req, timeout=timeout) as resp:
+                    return read_response(resp, label, timeout)
+            except HTTPError as e:
+                status = e.code
+                hint = e.headers.get("Retry-After") if status in (429, 503) and e.headers else None
+                with suppress(OSError, HTTPException):
+                    e.close()
+                retry = retry_after_seconds(hint) if hint else None
+                message = f"{label}: HTTP {status}"
+                if status == 429 or (status == 503 and retry is not None):
+                    wait = retry if retry is not None else cfg.RATE_LIMIT_FALLBACK
+                    self._record_cooldown(host, cooldown, wait, status)
+                    suffix = (f" (Retry-After: {math.ceil(wait)}s)" if retry is not None
+                              else f" (retry in {math.ceil(wait)}s)")
+                    if attempt or wait > cfg.MAX_RETRY_WAIT:
+                        if attempt:
+                            self.unavailable.add(host)
+                        raise DataError(message + suffix) from None
+                    continue
+                if status not in TRANSIENT_HTTP:
+                    raise DataError(message) from None
+            except (OSError, HTTPException) as e:
+                retryable = transient_connection(e)
+                detail = "connection or timeout error"
+                if isinstance(e, BodyTimeout):
+                    detail = "response body timed out"
+                elif isinstance(e, IncompleteRead):
+                    detail = "truncated HTTP response"
+                elif isinstance(e, HTTPException) and not retryable:
+                    detail = "invalid HTTP response"
+                message = f"{label}: {detail}"
+                if not retryable:
+                    raise DataError(message) from None
+            if attempt:
+                # An unavailable provider should not cause a timeout for every optional lookup.
+                self.unavailable.add(host)
+                raise DataError(message) from None
+            wait = cfg.RETRY_DELAY
