@@ -12,6 +12,7 @@ from .domain import (ABSENT, Authority, authority_signals, cg_authority, count, 
 
 GT = "https://www.geckoterminal.com/solana"
 NEW_DOC = "https://docs.coingecko.com/reference/latest-pools-network"
+SCORE_CAP = 100
 
 
 def fixture(name):
@@ -34,6 +35,25 @@ class Pool(NamedTuple):
     raw: dict
     base: str | None
     quote: str | None
+
+
+class PoolPrice(NamedTuple):
+    pool: Pool
+    side: str
+    usd: Decimal
+
+
+class AuthorityCheck(NamedTuple):
+    kind: str
+    coingecko: str
+    rpc: str
+    slot: int | None
+
+    @property
+    def status(self):
+        if "unknown" in (self.coingecko, self.rpc):
+            return "unavailable"
+        return "agrees" if self.coingecko == self.rpc else "conflicts"
 
 
 def read_pools(reply):
@@ -61,6 +81,27 @@ def token_categories(attrs):
     return {x.strip() for x in values if isinstance(x, str) and x.strip()} if isinstance(values, list) else set()
 
 
+def pool_price_comparison(pools, mint, observed_at):
+    prices = []
+    for p in pools:
+        # Use only the USD field for the requested side of an unambiguous pair.
+        if mint == p.base and p.quote and p.quote != mint:
+            side = "base"
+        elif mint == p.quote and p.base and p.base != mint:
+            side = "quote"
+        else:
+            continue
+        value = number(get(p.raw, "attributes", side + "_token_price_usd"), at_least=0)
+        if value is not None and value > 0:
+            prices.append(PoolPrice(p, side, value))
+    spread = None
+    if len(prices) >= 2:
+        low, high = min(p.usd for p in prices), max(p.usd for p in prices)
+        spread = (high - low) / low * 100
+    return {"prices": prices, "compared_candidates": len(pools), "observed_at": observed_at,
+            "spread_pct": spread}
+
+
 class Agent:
     def __init__(self, source):
         self.source = source
@@ -68,6 +109,7 @@ class Agent:
         self.notes = []
         self.info_cache = {}
         self.authority_cache = {}
+        self.rpc_authority_cache = {}
 
     def warn(self, msg):
         if msg not in self.notes:
@@ -95,6 +137,18 @@ class Agent:
             self.info_cache[mint] = self.token_attrs(f"{cfg.TOKENS}/{mint}/info", mint)
         return self.info_cache[mint]
 
+    def rpc_authority(self, mint):
+        if mint not in self.rpc_authority_cache:
+            reply = self.optional(self.source.rpc, mint)
+            self.rpc_authority_cache[mint] = rpc_authorities(reply.payload) if reply is not None else ({}, None)
+        return self.rpc_authority_cache[mint]
+
+    def authority_checks(self, mint):
+        info = self.info(mint)
+        states, slot = self.rpc_authority(mint)
+        return [AuthorityCheck(kind, cg_authority(info.get(kind + "_authority")), states.get(kind, "unknown"), slot)
+                for kind in ("mint", "freeze")]
+
     def authority(self, mint):
         if mint is None:
             return [Authority(None, kind, "unknown", "pool token relationship absent",
@@ -105,9 +159,7 @@ class Agent:
         states = {kind: cg_authority(a.get(kind + "_authority")) for kind in ("mint", "freeze")}
         rpc_states, slot = {}, None
         if "unknown" in states.values():
-            reply = self.optional(self.source.rpc, mint)
-            if reply is not None:
-                rpc_states, slot = rpc_authorities(reply.payload)
+            rpc_states, slot = self.rpc_authority(mint)
         result = []
         for kind, state in states.items():
             if state != "unknown":
@@ -143,7 +195,7 @@ class Agent:
                 "m5_change": get(a, "price_change_percentage", "m5"),
                 "h1_change": get(a, "price_change_percentage", "h1"),
                 "authorities": [asdict(a) for a in authorities],
-                "signals": [asdict(s) for s in signals], "score": min(100, sum(s.points for s in signals)),
+                "signals": [asdict(s) for s in signals], "score": min(SCORE_CAP, sum(s.points for s in signals)),
             })
         return {"version": 1, "mode": self.mode, "market_at": reply.fetched_at.isoformat(),
                 "run_at": (DEMO_TIME if self.mode == "demo" else now()).isoformat(),
@@ -154,11 +206,12 @@ class Agent:
         info = self.info(mint)
         reply = self.optional(self.source.cg, f"{cfg.TOKENS}/{mint}/pools",
                               {"page": 1, "sort": "h24_volume_usd_desc"})
-        pools = []
+        pools, pools_observed_at = [], None
         if reply:
             try:
                 candidates, _ = read_pools(reply)
                 pools = [p for p in candidates if mint in (p.base, p.quote)]
+                pools_observed_at = reply.fetched_at
             except DataError as e:
                 self.warn(str(e))
         pools.sort(key=lambda p: number(get(p.raw, "attributes", "reserve_in_usd"), at_least=0)
@@ -166,10 +219,15 @@ class Agent:
         # The first pool with a usable reserve and the correct mint is the chart source.
         main = next((p for p in pools if number(get(p.raw, "attributes", "reserve_in_usd"), at_least=0)
                      is not None), None)
-        return {"mint": mint, "token": token, "info": info, "authorities": self.authority(mint),
+        authorities = self.authority(mint)
+        evidence = {}
+        if self.mode == "live":
+            evidence["authority_checks"] = self.authority_checks(mint)
+            evidence["pool_prices"] = pool_price_comparison(pools, mint, pools_observed_at)
+        return {"mint": mint, "token": token, "info": info, "authorities": authorities,
                 "pools": pools[:3], "main": main, "history": self.history(main, mint),
                 "holders": self.holders(mint, info), "peers": self.peers(mint, info),
-                "notes": self.notes}
+                "notes": self.notes, **evidence}
 
     def history(self, main, mint):
         if main is None:
