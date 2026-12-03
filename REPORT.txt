@@ -1,0 +1,133 @@
+补充验收 · 2026-12-03 · CoinGecko Pro 实时复测
+使用外部提供的凭据，仅在进程环境中读取；真实 Pro 请求及三条命令均成功。
+scout：首屏 20 池，筛查 2 个、均被标记；brief 复用本轮快照且计数一致。
+report：Solana USDC 价格、主要池、日线、权限、持有人集中度均有带来源的数据。
+本轮近期候选未找到已验证的同类样本，该项保留“数据不可用”。
+首次实测定位到报价侧日线的返回顺序问题。已在副本修正：
+按请求 mint 匹配 OHLCV meta.base，同时匹配配对另一侧；错配数据仍拒绝。
+重新通过官方 Pro 接口获取 USDC 参考池的 7 根日线；全套 34 项测试通过。
+回退：直接使用之前的 PoolScout.zip（未改写）。
+下方是原始离线版的历史验收记录；其中未带密钥的结果保留作对照。
+
+PoolScout — 交付与验收报告
+2026-12-03（北京时间） | Long Tail · AI Agents
+
+一、交付范围
+新建的只读 Python CLI：CoinGecko Solana 新池侦察与规则评分、单代币 Markdown 尽调、
+当日 UTC 简报。仅用 Python 3.11+ 标准库（urllib），不需要模型密钥、钱包或交易签名。
+已交付本地目录与 ZIP；未创建公开 GitHub 仓库、未上传视频、未提交参赛作品。
+输入文档保持原样；SHA-256：
+82bfedf55fe1aeead7e7c4e2c383ea014974828502505935b09b7d1c7736b900
+
+仓库结构
+  poolscout/__main__.py      scout / report / brief CLI 与最新快照
+  poolscout/config.py        集中阈值、权重、扫描范围、请求间隔与缓存 TTL
+  poolscout/client.py        urllib、HTTPS、限速、缓存、固定离线输入与 Solana RPC
+  poolscout/domain.py        字段验证、规则打分、权限解析
+  poolscout/service.py       发现、数据补充、报告历史范围与同类比较
+  poolscout/render.py        证据链接、Markdown、数据缺失与署名
+  poolscout/fixtures/        8 份合成 JSON；manifest.json 列出案例与预期
+  tests/                    4 个标准库测试模块
+  docs/                     3 份真实 demo stdout、3 张其输出节选图、录制提纲
+  README.md                评委快速开始、API 与 Solana 用法、案例与署名
+  .env.example / .gitignore / LICENSE / REPORT.txt
+
+二、实际调用的接口
+默认 CoinGecko Pro：https://pro-api.coingecko.com/api/v3；从环境变量取 key，
+使用 x-cg-pro-api-key。切换到官方 Demo API host 时使用 x-cg-demo-api-key（若设置）。
+GET 前缀均为 /onchain/networks/solana：
+  /new_pools                         第一页池子；reserve、时间、笔数、短线涨跌、成交量
+  /tokens/{mint}                     价格和代币级流动性快照
+  /tokens/{mint}/info                mint/freeze、分类 ID、持有人分布和可用安全标签
+  /tokens/{mint}/pools                第一页主要池子候选；本地按已知 reserve 排序
+  /pools/{pool}/ohlcv/day             指定代币的 USD 日线；对最近 7 个 UTC 日期内的
+                                     实际有效蜡烛取最低 low / 最高 high
+  /tokens/{mint}/top_holders          当 info 缺前十占比时尝试；仅在排名 1–10、
+                                     地址唯一且各占比有效时求和
+Solana 只读 POST：默认 https://api.mainnet-beta.solana.com ，调用 getAccountInfo，
+encoding=jsonParsed、commitment=finalized。对 CoinGecko 未提供的权限逐字段兜底；
+检查 SPL Token / Token-2022 程序所有者、初始化状态与 mint 账户类型；显式 null
+记为已撤销，缺字段或解析失败记为数据不可用。侦察核查非路由锚点的配对双方；
+当有非锚点侧时跳过已知路由锚点 Wrapped SOL / USDC，缺失的配对侧会被标记。
+
+三、默认评分规则
+规则              触发条件                                            权重
+流动性偏薄        池 USD reserve < $25,000                                25
+池龄过短          创建距市场响应时间 < 30 分钟                             15
+成交稀少          1h 买卖总笔数 < 10                                      10
+买卖失衡          1h 总笔数 >= 20 且卖出比例 <= 10% 或 >= 90%              15
+换手异常          正数 reserve 下，1h USD volume / reserve > 3 倍          15
+短线波动          |5m 涨跌| >= 25% 或 |1h 涨跌| >= 60%，同池只计一次         20
+铸币权限          任一受检 mint 的 mint authority 仍生效，同池只计一次      30
+冻结权限          任一受检 mint 的 freeze authority 仍生效，同池只计一次    25
+市场证据缺失      reserve、年龄、1h 量/笔数、5m/1h 涨跌任一缺失             10
+权限证据缺失      任一权限状态未知或受检侧地址缺失，同池只计一次            15
+
+分数为积分加总并上限 100；触发任一规则即 FLAGGED。PASS 表示配置中的规则未触发。
+权重与阈值是可读的人工初筛规则，分数用于分配尽调优先级。储备为 0 时已触发薄
+流动性规则；不对零储备做成交量除法。
+
+四、验收
+1. 离线三命令：通过。无 key，给 live API 与 RPC 注入无效 URL 作隔离复核；
+   单测还拦截 HTTP opener、DNS 与 TCP，以验证 demo 不发网络请求、不写 live 快照。
+   python -m poolscout scout --demo                                            -> 0
+     4 个样例池，1 PASS · 3 FLAGGED。按 feed 顺序分数：100、25、0、60；
+     前端把标记池按风险分数降序展示。
+   python -m poolscout report FAQ4fH2Si6SsY9vDkVdB7njLm68h3n653deQ7fg7g3TJ --demo -> 0
+     Orbit：$0.0124；日线范围 $0.0082–$0.0156（7 根），前十持有人 27.40%，
+     含同类 Beacon 对比、两项权限证据。Beacon 样例另覆盖 top_holders 兜底，38.00%。
+   python -m poolscout brief --demo                                            -> 0
+     UTC 同日 3 池（1 PASS · 2 FLAGGED）；全轮 4 池（1 PASS · 3 FLAGGED）。
+   三份完整 stdout 位于 docs/demo-*.md；截图为对应输出的易读节选。
+
+2. 自动化测试：通过。
+   python -B -m unittest discover -s tests -v      Python 3.15.2：33/33，退出 0
+   py -3.14 -B -m unittest discover -s tests -v    Python 3.14.4：33/33，退出 0
+   11 个 Python 文件通过 3.11 语法模式解析；3.11 解释器在本机未实跑。
+   覆盖阈值边界、RPC 解析与缺字段、报告来源、离线流程、快照保留、缓存与 429 冷却。
+
+3. 公开端点真实冒烟：新池与 RPC 实通；实时尽调部分字段受限。
+   不携带 key，GET /onchain/networks/solana/new_pools?page=1：
+     CoinGecko Pro host -> HTTP 401，error_code=10002，API Key Missing。
+     CoinGecko Demo host -> HTTP 200，返回 20 条（公开可用性以当次观测为准）。
+   独立 GET GeckoTerminal public /api/v2/networks/solana/new_pools?page=1：
+     HTTP 200，20 条。该公开对照端点不参与 PoolScout 生产数据路径。
+   Solana 公共 RPC getAccountInfo，参数为 USDC mint + jsonParsed/finalized：
+     HTTP 200，账户类型 mint，mintAuthority 与 freezeAuthority 均含有效值；
+     直接探测 slot 476859810。
+   CLI 冒烟：COINGECKO_API_BASE=https://api.coingecko.com/api/v3、key 未设置、
+   独立临时 --cache-dir。
+     python -m poolscout scout --limit 2     -> 0 / 2 screened、0 PASS、2 FLAGGED；
+       CoinGecko info 返回 HTTP 401；两池的权限检查走 Solana RPC。
+     python -m poolscout brief               -> 0 / saved scout snapshot，
+       2 个 UTC 当日样本；本次 brief 复用 snapshot。
+     python -m poolscout report EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v
+       -> 0 / 部分报告；CoinGecko token data 与 info HTTP 401；pools HTTP 429，
+       Retry-After 60s，跳过该主机后续 top_holders 调用。缺数据如实标为“数据不可用”。
+       本次 report 的独立 RPC 响应 slot 476861480；两项权限状态均为 active。
+   带正式 Pro/Analyst key 的细节端点（行情、日线、持有人）待有凭据后再实测。
+
+4. README 与公开交付预检：通过。
+   [x] 一句话介绍、功能列表、安装与三个可运行示例、.env 环境配置
+   [x] How CoinGecko API is used：实际六个 REST 接口及用途
+   [x] How Solana is used：链上数据、SPL/Token-2022 RPC 兜底
+   [x] 三张 PNG 和三份对应的完整 Markdown；官网数据署名及链接
+   [x] MIT、.env.example 空值、Git 排除密钥环境与缓存、全仓库文本凭据自查
+   [x] 附提交视频录制提纲；官方要求公开可访问的最长 3 分钟视频，留待外部提交
+
+五、已知限制
+- 扫描限 CoinGecko 最新池首屏，默认筛 10、最多筛 20。今日统计只覆盖已筛
+  样本。brief 在线复用最近成功快照，跨 UTC 日时标注陈旧。未设置自动调度。
+- 主要池按首个候选页中的有效储备排序；日线来自所选池及指定 mint，可能缺天，
+  今日蜡烛可能尚未收盘。持有人或同类标签可能受套餐及数据覆盖限制。
+- 同类对比只取近期池的 base mint 候选，最多检查 6 个、展示 3 个已匹配类别；
+  比较的是各自池级流动性和成交，不是全市场排名。
+- 缓存当前版本 TTL：新池 45s、详情 180s、链上 mint 60s；按主机 2.1s 间隔
+  串行请求。HTTP 429 在本轮停止该主机的新请求，并与同缓存后续进程共享冷却。
+- 权限字段不是完整安全审计。流动性控制、Token-2022 附加扩展、身份归并、
+  池的可执行性和实盘交易均未纳入。生成的报告仅供人工研究和初筛。
+
+官方说明与署名
+https://superteam.fun/earn/listing/long-tail-ai-agents-with-coingecko-data/
+https://brand.coingecko.com/resources/attribution-guide
+https://solana.com/developers/docs/rpc/http/getaccountinfo
